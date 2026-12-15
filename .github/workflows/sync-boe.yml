@@ -18,7 +18,7 @@ jobs:
           node-version: "20"
       - name: Run once at 08:00 Europe/Madrid
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_URL: https://nmtrawqskjikpueejxda.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           BOE_DATE: ${{ inputs.date }}
         run: |
