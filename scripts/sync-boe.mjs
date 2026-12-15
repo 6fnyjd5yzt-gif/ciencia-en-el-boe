@@ -35,18 +35,18 @@ function classify(title, organism, section, heading) {
   const t = title;
   const meta = `${organism} ${section} ${heading}`;
   const all = `${t} ${meta}`;
-  const universityContext = rx.university.test(t) || (rx.university.test(meta) && !rx.genericExclusion.test(t));
+  const universityContext = rx.university.test(t) || organism.trim().toUpperCase() === "UNIVERSIDADES" || /secretar[ií]a general de universidades/i.test(organism);
   const namedResearch = rx.namedResearchOrg.test(meta);
   const explicitResearch = rx.research.test(t) || rx.namedResearchOrg.test(t);
   const scienceFunding = rx.scienceFunding.test(t) && (rx.researchContext.test(t) || namedResearch || rx.research.test(meta));
   if (universityContext) return "Universidades y educación superior";
-  if (rx.genericExclusion.test(t) && !rx.staff.test(t)) return null;
+  if (rx.genericExclusion.test(t) && !universityContext) return null;
   if (scienceFunding) return "Financiación y convocatorias";
   if (rx.staff.test(t) && (namedResearch || rx.university.test(meta) || rx.research.test(meta))) return "Personal investigador y académico";
   if (rx.infrastructure.test(t) && (namedResearch || explicitResearch || rx.research.test(meta))) return "Infraestructuras científicas";
   if (rx.transfer.test(t) && (namedResearch || explicitResearch || rx.research.test(meta))) return "Transferencia y propiedad intelectual";
   if (rx.policy.test(t) || (explicitResearch && rx.research.test(t))) return "Investigación e innovación";
-  if (namedResearch && (rx.scienceFunding.test(t) || rx.staff.test(t) || rx.research.test(t))) return "Investigación e innovación";
+  if (namedResearch && (rx.scienceFunding.test(t) || rx.staff.test(t) || rx.research.test(t) || rx.researchProcurement.test(t))) return rx.researchProcurement.test(t) ? "Infraestructuras científicas" : "Investigación e innovación";
   return null;
 }
 
