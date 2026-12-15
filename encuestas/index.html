@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Encuestas de reuniones</title>
+<meta name="description" content="Crea una encuesta de disponibilidad y encuentra el mejor horario para tu reunión.">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--ink:#17243a;--muted:#66748a;--line:#e4e9f0;--blue:#245ba6;--pale:#eaf1fb;--green:#16835d}
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,sans-serif}
+header{background:#142c4c;color:white;padding:28px max(20px,calc((100vw - 850px)/2)) 30px}
+.eyebrow{color:#b8cbe4;font-size:11px;text-transform:uppercase;letter-spacing:.13em;font-weight:700}
+h1{font-size:30px;line-height:1.2;margin:8px 0}.sub{color:#d2deed;margin:0}
+main{max-width:850px;margin:26px auto;padding:0 18px 48px}
+.card{background:white;border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 4px 18px #162b4a0b;margin-bottom:15px}
+h2{font-size:19px;margin:0 0 6px}.muted{color:var(--muted);font-size:13px}
+label{display:block;font-weight:650;font-size:13px;margin:14px 0 6px}
+input,textarea,button{font:inherit;border:1px solid #d5dce7;border-radius:9px;padding:11px 12px;background:white;color:var(--ink);width:100%}
+textarea{min-height:75px;resize:vertical}button{cursor:pointer;font-weight:650}
+button.primary{background:var(--blue);color:white;border-color:var(--blue)}button.secondary{width:auto;background:#f7f9fc}
+button:disabled{opacity:.55;cursor:wait}
+.row{display:grid;grid-template-columns:1fr 180px;gap:10px;align-items:end}
+.option-row{display:grid;grid-template-columns:1fr 44px;gap:8px;margin:9px 0}
+.option-row input{min-width:0}.remove{width:44px;padding:8px;color:#8a3440}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}.actions button{width:auto}
+.share{display:flex;gap:8px;margin-top:12px}.share input{min-width:0}
+.option{border:1px solid var(--line);border-radius:10px;padding:13px;margin:9px 0;display:flex;gap:12px;align-items:center}
+.option input{width:19px;height:19px;flex:none;accent-color:var(--blue)}
+.option label{margin:0;flex:1;font-size:14px;font-weight:550;cursor:pointer}
+.count{font-size:12px;color:var(--muted);white-space:nowrap}
+.progress{height:7px;background:#edf0f5;border-radius:10px;overflow:hidden;margin-top:7px}.fill{height:100%;background:#4779bd}
+.result{padding:12px 0;border-bottom:1px solid var(--line)}.result:last-child{border:0}
+.result-top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.result-top strong{font-size:14px}.result-top b{font-size:18px;color:var(--blue)}
+.names{font-size:12px;color:var(--muted);margin-top:5px}
+.notice{padding:12px 14px;border-radius:9px;background:#f1f6fc;color:#355779;font-size:13px;margin-top:13px}
+.error{background:#fff0f0;color:#9b3030}.success{background:#edf8f2;color:#176744}
+.hidden{display:none!important}.pill{display:inline-block;background:var(--pale);color:#244e86;padding:4px 9px;border-radius:30px;font-size:11px;font-weight:650}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:12px}
+@media(max-width:600px){header{padding:23px 17px}.card{padding:17px}.row{grid-template-columns:1fr}.share{flex-direction:column}.share button{width:100%}.result-top{align-items:flex-start}}
+</style>
+</head>
+<body>
+<header><div class="eyebrow">Organización de reuniones</div><h1>Encuestas de reuniones</h1><p class="sub">Encuentra el día y la hora que mejor os vienen a todos.</p></header>
+<main>
+<section id="create" class="card">
+<h2>Crear una encuesta</h2><p class="muted">Propón varias fechas y horas y comparte el enlace con los participantes. No necesitan registrarse.</p>
+<label for="title">Título de la reunión</label><input id="title" maxlength="160" placeholder="Ej. Reunión del equipo de proyecto">
+<label for="description">Descripción (opcional)</label><textarea id="description" maxlength="1000" placeholder="Añade un breve contexto o información útil."></textarea>
+<label>Fechas y horas propuestas <span class="muted">· hora de Madrid</span></label>
+<div id="options"></div>
+<div class="actions"><button id="add-option" class="secondary" type="button">+ Añadir otra fecha</button><button id="create-btn" class="primary" type="button">Crear encuesta</button></div>
+<div id="create-message" class="notice hidden"></div>
+<div id="created-link" class="hidden"><div class="notice success">Encuesta creada. Comparte este enlace con los participantes:</div><div class="share"><input id="share-url" readonly><button id="copy-link" class="primary" type="button">Copiar enlace</button><button id="open-poll" class="secondary" type="button">Abrir encuesta</button></div></div>
+</section>
+<section id="poll" class="hidden">
+<div class="card"><span class="pill">ENCUESTA DE DISPONIBILIDAD</span><h2 id="poll-title" style="margin-top:10px"></h2><p id="poll-description" class="muted"></p><p id="poll-created" class="muted"></p></div>
+<div class="card"><h2>¿Cuándo puedes asistir?</h2><p class="muted">Escribe tu nombre y marca todas las opciones en las que estás disponible.</p>
+<label for="participant-name">Tu nombre</label><input id="participant-name" maxlength="80" placeholder="Nombre y apellidos">
+<div id="vote-options"></div><div class="actions"><button id="vote-btn" class="primary" type="button">Enviar disponibilidad</button><button id="refresh-btn" class="secondary" type="button">Actualizar resultados</button></div><div id="vote-message" class="notice hidden"></div>
+</div>
+<div class="card"><h2>Resultados</h2><p class="muted">Número de personas disponibles para cada opción.</p><div id="results"></div><p id="voters-total" class="muted"></p></div>
+</section>
+<div id="load-message" class="notice hidden"></div>
+</main><footer>Encuestas de reuniones · Los participantes no necesitan cuenta.</footer>
+<script>
+const SUPABASE_URL="https://nmtrawqskjikpueejxda.supabase.co";
+const SUPABASE_KEY="sb_publishable_OsmmO_ze2WKBD2XISAi2zg_xtDY1uMK";
+const FUNCTION_URL=SUPABASE_URL+"/functions/v1/meeting-polls";
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const madridDate=v=>new Intl.DateTimeFormat("es-ES",{timeZone:"Europe/Madrid",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date(v));
+const madridTime=v=>new Intl.DateTimeFormat("es-ES",{timeZone:"Europe/Madrid",hour:"2-digit",minute:"2-digit"}).format(new Date(v));
+const optionLabel=v=>madridDate(v)+" · "+madridTime(v);
+let currentPoll=null,currentVotes=[],savedVote=null;
+
+function addOption(value=""){
+ const wrap=document.createElement("div");wrap.className="option-row";
+ const input=document.createElement("input");input.type="datetime-local";input.value=value;input.setAttribute("aria-label","Fecha y hora propuesta");input.required=true;
+ const remove=document.createElement("button");remove.type="button";remove.className="remove";remove.textContent="×";remove.title="Eliminar opción";
+ remove.onclick=()=>{if($("options").children.length>2)wrap.remove();else showMessage("create-message","La encuesta debe tener al menos dos opciones.","error")};
+ wrap.append(input,remove);$("options").append(wrap);
+}
+function showMessage(id,msg,type=""){const el=$(id);el.textContent=msg;el.className="notice "+type;}
+function hideMessage(id){$(id).classList.add("hidden")}
+async function callFunction(payload){
+ const res=await fetch(FUNCTION_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY},body:JSON.stringify(payload)});
+ const data=await res.json().catch(()=>({error:"Respuesta no válida del servidor."}));
+ if(!res.ok)throw new Error(data.error||"No se pudo completar la operación.");
+ return data;
+}
+$("add-option").onclick=()=>addOption();
+addOption();addOption();
+$("create-btn").onclick=async()=>{
+ hideMessage("create-message");$("created-link").classList.add("hidden");
+ const title=$("title").value.trim();
+ const inputs=[...$("options").querySelectorAll('input[type="datetime-local"]')];
+ const options=inputs.map(i=>i.value).filter(Boolean);
+ if(title.length<3){showMessage("create-message","Escribe un título de al menos 3 caracteres.","error");return}
+ if(options.length<2){showMessage("create-message","Añade al menos dos fechas y horas válidas.","error");return}
+ if(new Set(options).size!==options.length){showMessage("create-message","Hay fechas y horas repetidas.","error");return}
+ const btn=$("create-btn");btn.disabled=true;btn.textContent="Creando…";
+ try{
+  const result=await callFunction({action:"create_poll",title,description:$("description").value.trim(),options:options.map(v=>({starts_at:new Date(v).toISOString()}))});
+  const link=location.origin+location.pathname+"?p="+encodeURIComponent(result.poll.slug);
+  $("share-url").value=link;$("created-link").classList.remove("hidden");
+  $("open-poll").onclick=()=>location.href=link;
+ }catch(e){showMessage("create-message",e.message,"error")}
+ finally{btn.disabled=false;btn.textContent="Crear encuesta"}
+};
+$("copy-link").onclick=async()=>{try{await navigator.clipboard.writeText($("share-url").value);$("copy-link").textContent="Copiado";setTimeout(()=>$("copy-link").textContent="Copiar enlace",1800)}catch(e){$("share-url").select();document.execCommand("copy");$("copy-link").textContent="Copiado"}};
+
+async function loadPoll(slug){
+ $("create").classList.add("hidden");$("poll").classList.remove("hidden");
+ $("load-message").classList.add("hidden");
+ const {data:poll,error}=await client.from("meeting_polls").select("id,slug,title,description,options,created_at").eq("slug",slug).maybeSingle();
+ if(error||!poll){$("poll").classList.add("hidden");showMessage("load-message","No se encuentra esta encuesta. Comprueba que el enlace sea correcto.","error");return}
+ currentPoll=poll;
+ $("poll-title").textContent=poll.title;$("poll-description").textContent=poll.description||"";
+ $("poll-created").textContent="Creada el "+madridDate(poll.created_at);
+ const stored=localStorage.getItem("meeting-poll-"+slug);
+ if(stored){try{savedVote=JSON.parse(stored);$("participant-name").value=savedVote.name||""}catch(e){savedVote=null}}
+ renderVoteOptions();await refreshResults();
+}
+function renderVoteOptions(){
+ $("vote-options").innerHTML=currentPoll.options.map(o=>{
+  const checked=savedVote&&savedVote.choices.includes(o.id)?"checked":"";
+  return '<div class="option"><input type="checkbox" id="choice-'+esc(o.id)+'" value="'+esc(o.id)+'" '+checked+'><label for="choice-'+esc(o.id)+'">'+esc(optionLabel(o.starts_at))+'</label></div>';
+ }).join("");
+}
+async function refreshResults(){
+ if(!currentPoll)return;
+ const {data,error}=await client.from("meeting_poll_votes").select("participant_name,choices").eq("poll_id",currentPoll.id);
+ if(error){showMessage("vote-message","No se pudieron cargar los resultados.","error");return}
+ currentVotes=data||[];
+ const totals=currentPoll.options.map(o=>({option:o,count:currentVotes.filter(v=>Array.isArray(v.choices)&&v.choices.includes(o.id)),names:currentVotes.filter(v=>Array.isArray(v.choices)&&v.choices.includes(o.id)).map(v=>v.participant_name)}));
+ const max=Math.max(1,...totals.map(x=>x.count.length));
+ $("results").innerHTML=totals.map(x=>'<div class="result"><div class="result-top"><strong>'+esc(optionLabel(x.option.starts_at))+'</strong><b>'+x.count.length+'</b></div><div class="progress"><div class="fill" style="width:'+(x.count.length/max*100)+'%"></div></div><div class="names">'+(x.names.length?esc(x.names.join(", ")):"Todavía nadie ha indicado disponibilidad")+'</div></div>').join("");
+ $("voters-total").textContent=currentVotes.length+" participante"+(currentVotes.length===1?"":"s");
+}
+$("vote-btn").onclick=async()=>{
+ hideMessage("vote-message");
+ const name=$("participant-name").value.trim();
+ const choices=[...$("vote-options").querySelectorAll("input:checked")].map(i=>i.value);
+ if(!name){showMessage("vote-message","Escribe tu nombre.","error");return}
+ if(!choices.length){showMessage("vote-message","Marca al menos una opción disponible.","error");return}
+ const btn=$("vote-btn");btn.disabled=true;btn.textContent="Enviando…";
+ try{
+  const payload={action:"cast_vote",slug:currentPoll.slug,name,choices};
+  if(savedVote&&savedVote.token)payload.edit_token=savedVote.token;
+  const result=await callFunction(payload);
+  if(result.edit_token)savedVote={token:result.edit_token,name,choices};
+  else if(savedVote){savedVote.name=name;savedVote.choices=choices}
+  if(savedVote)localStorage.setItem("meeting-poll-"+currentPoll.slug,JSON.stringify(savedVote));
+  showMessage("vote-message",result.updated?"Tu disponibilidad se ha actualizado.":"Tu disponibilidad se ha guardado.","success");
+  await refreshResults();
+ }catch(e){showMessage("vote-message",e.message,"error")}
+ finally{btn.disabled=false;btn.textContent="Enviar disponibilidad"}
+};
+$("refresh-btn").onclick=refreshResults;
+const params=new URLSearchParams(location.search);const slug=params.get("p");
+if(slug)loadPoll(slug);
+</script>
+</body></html>
