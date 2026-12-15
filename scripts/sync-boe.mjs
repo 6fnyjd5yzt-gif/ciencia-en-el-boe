@@ -39,8 +39,8 @@ function classify(title, organism, section, heading) {
   const universityContext = rx.university.test(t) || organism.trim().toUpperCase() === "UNIVERSIDADES" || /secretar[ií]a general de universidades/i.test(organism);
   const namedResearch = rx.namedResearchOrg.test(meta);
   const explicitResearch = rx.research.test(t) || rx.namedResearchOrg.test(t);
-  const doctoralResearch = /\\b(doctorad[oa]s?|tesis doctorales?|doctorand[oa]s?|predoctoral(?:es)?|formaci[oó]n investigadora|FPU|FPI|grupo(?:s)? de investigaci[oó]n|proyecto(?:s)? de investigaci[oó]n)\\b/i.test(t);
-  const universityResearch = universityContext && (explicitResearch || doctoralResearch || /\\b(personal docente e investigador|PDI)\\b/i.test(t) || (rx.researchProcurement.test(t) && rx.university.test(meta)));
+  const doctoralResearch = /\b(doctorad[oa]s?|tesis doctorales?|doctorand[oa]s?|predoctoral(?:es)?|formaci[oó]n investigadora|FPU|FPI|grupo(?:s)? de investigaci[oó]n|proyecto(?:s)? de investigaci[oó]n)\b/i.test(t);
+  const universityResearch = universityContext && (explicitResearch || doctoralResearch || /\b(personal docente e investigador|PDI)\b/i.test(t) || (rx.researchProcurement.test(t) && rx.university.test(meta)));
   const scienceFunding = rx.scienceFunding.test(t) && (rx.researchContext.test(t) || namedResearch || rx.research.test(meta));
   if (universityContext && !universityResearch) return null;
   if (universityResearch && doctoralResearch) return "Universidades y educación superior";
