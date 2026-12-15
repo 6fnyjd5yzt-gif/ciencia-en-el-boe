@@ -1,5 +1,9 @@
 name: Sync BOE daily
 on:
+  push:
+    paths:
+      - "scripts/sync-boe.mjs"
+      - ".github/workflows/sync-boe.yml"
   schedule:
     - cron: "0 6-8 * * *"
   workflow_dispatch:
@@ -23,7 +27,7 @@ jobs:
           BOE_DATE: ${{ inputs.date }}
         run: |
           HOUR=$(TZ=Europe/Madrid date +%H)
-          if [ "$HOUR" != "08" ] && [ -z "$BOE_DATE" ]; then
+          if [ "$HOUR" != "08" ] && [ -z "$BOE_DATE" ] && [ "${{ github.event_name }}" != "push" ]; then
             echo "Not 08:00 in Madrid; skipping this cron tick."
             exit 0
           fi
