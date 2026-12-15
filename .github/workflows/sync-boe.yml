@@ -1,0 +1,30 @@
+name: Sync BOE daily
+on:
+  schedule:
+    - cron: "0 6-8 * * *"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Fecha BOE YYYY-MM-DD (opcional)"
+        required: false
+        type: string
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run once at 08:00 Europe/Madrid
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BOE_DATE: ${{ inputs.date }}
+        run: |
+          HOUR=$(TZ=Europe/Madrid date +%H)
+          if [ "$HOUR" != "08" ] && [ -z "$BOE_DATE" ]; then
+            echo "Not 08:00 in Madrid; skipping this cron tick."
+            exit 0
+          fi
+          node scripts/sync-boe.mjs
