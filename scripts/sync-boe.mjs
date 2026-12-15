@@ -14,7 +14,7 @@ const rx = {
   transfer: /\b(patente(?:s)?|propiedad intelectual|licencia(?:s)?|spin.?off|transferencia tecnol[oó]gica|transferencia de conocimiento)\b/i,
   policy: /\b(ley de la ciencia|sistema español de ciencia|pol[ií]tica cient[ií]fica|estrategia española de ciencia|estatuto del personal investigador|agencia estatal de investigaci[oó]n)\b/i,
   namedResearchOrg: /\b(CSIC|Consejo Superior de Investigaciones Cient[ií]ficas|Agencia Estatal de Investigaci[oó]n|Instituto de Salud Carlos III|ISCIII|CIEMAT|INTA|IEO|INIA|CENER|CNIO|CNIC|CIBER)\b/i,
-  genericExclusion: /\b(libre designaci[oó]n|concurso de traslado|puestos de trabajo|personal funcionario|personal laboral fijo|cuerpo de m[eé]dicos forenses|ciencias forenses|tramitaci[oó]n procesal|administraci[oó]n general|nombramiento de funcionarios|provisi[oó]n de puestos|permiso de investigaci[oó]n|derecho minero|registro minero)\b/i,
+  genericExclusion: /\b(libre designaci[oó]n|concurso de traslado|puestos de trabajo|personal funcionario|personal laboral fijo|cuerpo de m[eé]dicos forenses|ciencias forenses|tramitaci[oó]n procesal|administraci[oó]n general|nombramiento de funcionarios|provisi[oó]n de puestos|extrav[ií]o de t[ií]tulo|duplicado de t[ií]tulo|permiso de investigaci[oó]n|derecho minero|registro minero)\b/i,
   researchProcurement: /\b(equipamiento|instrumentaci[oó]n|laboratorio|espectr[oó]metro|microscopio|secuenciador|reactivos|cultivo celular|organoides|animalario|instalaci[oó]n cient[ií]fica)\b/i
 };
 
