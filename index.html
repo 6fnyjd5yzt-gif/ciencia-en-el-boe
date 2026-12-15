@@ -13,7 +13,7 @@
 <script>
 const SUPABASE_URL="https://nmtrawqskjikpueejxda.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_OsmmO_ze2WKBD2XISAi2zg_xtDY1uMK";
-const CATS=["Financiación y convocatorias","Investigación e innovación","Universidades y formación","Personal y empleo","Contratos y convenios","Infraestructuras y equipamiento","Normativa y política científica","Transferencia y propiedad intelectual","Otros"];
+const CATS=["Universidades y educación superior","Financiación y convocatorias","Personal investigador y académico","Investigación e innovación","Infraestructuras científicas","Transferencia y propiedad intelectual","Política científica"];
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let all=[];
 CATS.forEach(c=>{let o=document.createElement("option");o.value=c;o.textContent=c;$("cat").append(o)});
