@@ -6,15 +6,16 @@ if (!URL || !KEY) { console.error("Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE
 
 const rx = {
   university: /\b(universidad(?:es)?|universitari[oa]s?|enseñanzas? universitarias?|educaci[oó]n superior|estudios universitarios|campus universitario|rector(?:a|ado)?|consejo de universidades|ANECA|agencia nacional de evaluaci[oó]n de la calidad y acreditaci[oó]n|profesorado universitario|personal docente e investigador|PDI)\b/i,
-  research: /\b(investigaci[oó]n|investigador(?:es|as)?|cient[ií]fic[oa]s?|I\+D(?:\+I)?|innovaci[oó]n|transferencia de conocimiento|transferencia tecnol[oó]gica|proyecto(?:s)? de I\+D|organismo(?:s)? p[uú]blico(?:s)? de investigaci[oó]n|centro(?:s)? de investigaci[oó]n|infraestructura(?:s)? cient[ií]fica(?:s)?)\b/i,
+  research: /\b(investigaci[oó]n cient[ií]fica|investigaci[oó]n biom[eé]dica|investigaci[oó]n sanitaria|investigador(?:es|as)?|personal investigador|cient[ií]fic[oa]s?|I\+D(?:\+I)?|proyecto(?:s)? de investigaci[oó]n|actividad investigadora|centro(?:s)? de investigaci[oó]n|instituto(?:s)? de investigaci[oó]n|organismo(?:s)? p[uú]blico(?:s)? de investigaci[oó]n|transferencia de conocimiento|transferencia tecnol[oó]gica|infraestructura(?:s)? cient[ií]fica(?:s)?)\b/i,
   scienceFunding: /\b(ayuda(?:s)?|subvenci[oó]n(?:es)?|beca(?:s)?|convocatoria(?:s)?|financiaci[oó]n|premio(?:s)?)\b/i,
-  researchContext: /\b(investigaci[oó]n|I\+D(?:\+I)?|cient[ií]fic[oa]s?|innovaci[oó]n|investigador(?:es|as)?|proyecto(?:s)? de investigaci[oó]n|transferencia de conocimiento)\b/i,
+  researchContext: /\b(investigaci[oó]n cient[ií]fica|investigaci[oó]n biom[eé]dica|investigaci[oó]n sanitaria|I\+D(?:\+I)?|cient[ií]fic[oa]s?|investigador(?:es|as)?|proyecto(?:s)? de investigaci[oó]n|actividad investigadora|centro(?:s)? de investigaci[oó]n|transferencia de conocimiento)\b/i,
   staff: /\b(investigador(?:es|as)?|personal investigador|personal t[eé]cnico de investigaci[oó]n|t[eé]cnico(?:s)? de laboratorio|profesorado universitario|profesor(?:es|as)? titular(?:es)? de universidad|catedr[aá]tic(?:o|a)s? de universidad|personal docente e investigador|PDI)\b/i,
   infrastructure: /\b(laboratorio(?:s)? de investigaci[oó]n|equipamiento cient[ií]fic[oa]|infraestructura(?:s)? cient[ií]fica(?:s)?|instalaci[oó]n(?:es)? cient[ií]fica(?:s)?|plataforma(?:s)? cient[ií]fica(?:s)?)\b/i,
   transfer: /\b(patente(?:s)?|propiedad intelectual|licencia(?:s)?|spin.?off|transferencia tecnol[oó]gica|transferencia de conocimiento)\b/i,
   policy: /\b(ley de la ciencia|sistema español de ciencia|pol[ií]tica cient[ií]fica|estrategia española de ciencia|estatuto del personal investigador|agencia estatal de investigaci[oó]n)\b/i,
   namedResearchOrg: /\b(CSIC|Consejo Superior de Investigaciones Cient[ií]ficas|Agencia Estatal de Investigaci[oó]n|Instituto de Salud Carlos III|ISCIII|CIEMAT|INTA|IEO|INIA|CENER|CNIO|CNIC|CIBER)\b/i,
-  genericExclusion: /\b(libre designaci[oó]n|concurso de traslado|puestos de trabajo|personal funcionario|personal laboral fijo|cuerpo de m[eé]dicos forenses|ciencias forenses|tramitaci[oó]n procesal|administraci[oó]n general|nombramiento de funcionarios|provisi[oó]n de puestos)\b/i
+  genericExclusion: /\b(libre designaci[oó]n|concurso de traslado|puestos de trabajo|personal funcionario|personal laboral fijo|cuerpo de m[eé]dicos forenses|ciencias forenses|tramitaci[oó]n procesal|administraci[oó]n general|nombramiento de funcionarios|provisi[oó]n de puestos|permiso de investigaci[oó]n|derecho minero|registro minero)\b/i,
+  researchProcurement: /\b(equipamiento|instrumentaci[oó]n|laboratorio|espectr[oó]metro|microscopio|secuenciador|reactivos|cultivo celular|organoides|animalario|instalaci[oó]n cient[ií]fica)\b/i
 };
 
 const categories = [
