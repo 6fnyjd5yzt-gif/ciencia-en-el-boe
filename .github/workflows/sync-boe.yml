@@ -5,7 +5,7 @@ on:
       - "scripts/sync-boe.mjs"
       - ".github/workflows/sync-boe.yml"
   schedule:
-    - cron: "0 6-8 * * *"
+    - cron: "0 7-9 * * *"
   workflow_dispatch:
     inputs:
       date:
@@ -20,15 +20,15 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: "20"
-      - name: Run once at 08:00 Europe/Madrid
+      - name: Run once at 09:00 Europe/Madrid
         env:
           SUPABASE_URL: https://nmtrawqskjikpueejxda.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           BOE_DATE: ${{ inputs.date }}
         run: |
           HOUR=$(TZ=Europe/Madrid date +%H)
-          if [ "$HOUR" != "08" ] && [ -z "$BOE_DATE" ] && [ "${{ github.event_name }}" != "push" ]; then
-            echo "Not 08:00 in Madrid; skipping this cron tick."
+          if [ "$HOUR" != "09" ] && [ -z "$BOE_DATE" ] && [ "${{ github.event_name }}" != "push" ]; then
+            echo "Not 09:00 in Madrid; skipping this cron tick."
             exit 0
           fi
           node scripts/sync-boe.mjs
