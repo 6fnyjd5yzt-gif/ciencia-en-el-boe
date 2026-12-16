@@ -84,13 +84,20 @@ function collect(sum, date) {
 }
 
 async function fetchDay(date) {
-  const r = await fetch(API + date.replaceAll("-", ""), { headers: { Accept: "application/json", "User-Agent": "Ciencia-en-el-BOE/1.0" } });
-  if (r.status === 404) return [];
+  const r = await fetch(API + date.replaceAll("-", ""), {
+    headers: { Accept: "application/json", "User-Agent": "Ciencia-en-el-BOE/1.0" }
+  });
+  if (r.status === 404) return { published: false, rows: [] };
   if (!r.ok) throw Error(`BOE API ${date}: HTTP ${r.status}`);
+
   const j = await r.json();
-  if (String(j?.status?.code ?? "200") !== "200") throw Error("BOE API returned an error");
-  const s = j?.data?.sumario ?? j?.sumario;
-  return s ? collect(s, date) : [];
+  const code = String(j?.status?.code ?? "200");
+  if (code === "404") return { published: false, rows: [] };
+  if (code !== "200") throw Error(`BOE API ${date}: ${j?.status?.text || "API error"} (code ${code})`);
+
+  const sum = j?.data?.sumario ?? j?.sumario;
+  if (!sum) throw Error(`BOE API ${date}: respuesta 200 sin sumario; no se considera un día sin edición.`);
+  return { published: true, rows: collect(sum, date) };
 }
 async function supabaseRequest(path, options = {}) {
   const r = await fetch(`${URL.replace(/\/$/, "")}/rest/v1/${path}`, {
@@ -99,8 +106,21 @@ async function supabaseRequest(path, options = {}) {
   });
   if (!r.ok) throw Error(`Supabase request failed: ${r.status} ${await r.text()}`);
 }
-async function syncDay(date) {
-  const rows = await fetchDay(date);
+async function writeSyncStatus(values) {
+  await supabaseRequest("boe_sync_status?on_conflict=id", {
+    method: "POST",
+    headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify({ id: true, updated_at: new Date().toISOString(), ...values })
+  });
+}
+
+async function syncDay(date, result) {
+  const { published, rows } = result;
+  if (!published) {
+    console.log(`${date}: no hay edición del BOE (404); no se modifican registros históricos.`);
+    return { published: false, count: 0 };
+  }
+
   for (let i = 0; i < rows.length; i += 100) {
     await supabaseRequest("boe_records?on_conflict=boe_id", {
       method: "POST",
@@ -108,18 +128,76 @@ async function syncDay(date) {
       body: JSON.stringify(rows.slice(i, i + 100))
     });
   }
+
+  // Solo se eliminan registros obsoletos cuando la API ha confirmado que el sumario existe.
   const ids = rows.map(x => x.boe_id);
   const params = new URLSearchParams({ publication_date: `eq.${date}` });
   if (ids.length) params.set("boe_id", `not.in.(${ids.join(",")})`);
-  await supabaseRequest(`boe_records?${params.toString()}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
-  console.log(`${date}: ${rows.length} publicaciones incluidas; registros obsoletos eliminados.`);
-  return rows.length;
+  await supabaseRequest(`boe_records?${params.toString()}`, {
+    method: "DELETE",
+    headers: { Prefer: "return=minimal" }
+  });
+  console.log(`${date}: edición procesada; ${rows.length} publicaciones incluidas y registros obsoletos eliminados.`);
+  return { published: true, count: rows.length };
 }
+
 async function main() {
-  const today = madridDate(), from = process.env.BOE_FROM, to = process.env.BOE_TO || today;
-  const start = from || process.env.BOE_DATE || today;
-  let total = 0;
-  for (let d = start; d <= to; d = shift(d, 1)) total += await syncDay(d);
-  console.log(`Sincronización completada: ${total} publicaciones. Rango ${start} — ${to}.`);
+  const today = madridDate();
+  const manualDate = process.env.BOE_DATE;
+  const from = process.env.BOE_FROM || manualDate || shift(today, -6);
+  const to = process.env.BOE_TO || today;
+  if (from > to) throw Error(`Rango de fechas inválido: ${from} — ${to}`);
+
+  // Cachea las respuestas para no consultar dos veces las fechas compartidas.
+  const cache = new Map();
+  const getDay = async date => {
+    if (!cache.has(date)) cache.set(date, await fetchDay(date));
+    return cache.get(date);
+  };
+
+  // Reprocesa los últimos siete días naturales para recuperar publicaciones tardías
+  // o ejecuciones que no se realizaron. Las fechas sin edición se saltan.
+  let total = 0, editions = 0, noEdition = 0;
+  for (let d = from; d <= to; d = shift(d, 1)) {
+    const result = await syncDay(d, await getDay(d));
+    if (result.published) editions++;
+    else noEdition++;
+    total += result.count;
+  }
+
+  // Busca la última edición publicada en una ventana de 14 días, aunque no contenga
+  // publicaciones científicas seleccionadas por nuestros filtros.
+  let latestPublicationDate = null;
+  for (let offset = 0; offset < 14; offset++) {
+    const date = shift(today, -offset);
+    const result = await getDay(date);
+    if (result.published) {
+      latestPublicationDate = date;
+      break;
+    }
+  }
+
+  const details = `Rango revisado: ${from} — ${to}. Ediciones procesadas: ${editions}. Días sin edición: ${noEdition}. Publicaciones científicas incluidas: ${total}.`;
+  await writeSyncStatus({
+    latest_publication_date: latestPublicationDate,
+    last_checked_at: new Date().toISOString(),
+    last_success_at: new Date().toISOString(),
+    status: "success",
+    details
+  });
+  console.log(`Sincronización completada: ${details} Última edición BOE: ${latestPublicationDate || "no localizada en los últimos 14 días"}.`);
 }
-main().catch(e => { console.error(e); process.exit(1); });
+
+main().catch(async e => {
+  console.error(e);
+  try {
+    await writeSyncStatus({
+      last_checked_at: new Date().toISOString(),
+      status: "error",
+      details: String(e?.message || e).slice(0, 1000)
+    });
+  } catch (statusError) {
+    console.error("No se pudo actualizar el estado de sincronización:", statusError);
+  }
+  process.exit(1);
+});
